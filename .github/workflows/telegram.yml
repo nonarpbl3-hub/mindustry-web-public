@@ -1,8 +1,6 @@
 name: Telegram deploy
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -16,7 +14,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: chmod +x browser-probe/gradlew
-      - run: npm run build:web
+      # Without ANDROID_HOME Gradle skips the Android module.
+      - run: env -u ANDROID_HOME -u ANDROID_SDK_ROOT npm run build:web
       - uses: actions/upload-artifact@v4
         with:
           name: web
