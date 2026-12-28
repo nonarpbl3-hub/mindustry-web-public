@@ -36,8 +36,21 @@ jobs:
       - run: |
           set -o pipefail
           echo '{ "static": { "source": "dist" } }' > tgcloud.jsonc
+          url="https://${TGCLOUD_TOKEN%%:*}.tgcloud.ai/"
+          cat > tgcloud/handlers/message.js <<EOF
+          import { api } from 'sdk';
+
+          export default async function (message) {
+            await api.sendMessage({
+              chat_id: message.chat.id,
+              text: 'Mindustry (веб-порт). Управление: мышь и клавиатура.',
+              reply_markup: { inline_keyboard: [[{ text: 'Играть', web_app: { url: '$url' } }]] },
+            });
+          }
+          EOF
           status=0
           tgcloud push 2>&1 | tee push.log || status=$?
+          echo "::notice::Игра: $url"
           echo "::notice::$(tail -n 8 push.log | sed ':a;N;$!ba;s/\n/%0A/g')"
           exit $status
         working-directory: tg
