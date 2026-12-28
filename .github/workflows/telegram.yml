@@ -52,7 +52,8 @@ jobs:
           }
           EOF
           status=0
-          tgcloud push 2>&1 | tee push.log || status=$?
+          # --force: each run starts from a fresh project, this bot holds only the game.
+          tgcloud push --force 2>&1 | tee push.log || status=$?
           echo "::notice::Игра: $url"
           echo "::notice::$(tail -n 8 push.log | sed ':a;N;$!ba;s/\n/%0A/g')"
           exit $status
