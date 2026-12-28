@@ -1,0 +1,38 @@
+name: Telegram deploy
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build:web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: browser-game/build/browser-dist
+  # Separate job: the build scripts never see the token.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm install -g @tgcloud/cli@0.3.0
+          mkdir tg && cd tg
+          tgcloud init
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: tg/dist }
+      - run: |
+          echo '{ "static": { "source": "dist" } }' > tgcloud.jsonc
+          tgcloud push
+        working-directory: tg
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
