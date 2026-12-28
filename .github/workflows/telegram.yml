@@ -1,5 +1,8 @@
 name: Telegram deploy
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -31,8 +34,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: web, path: tg/dist }
       - run: |
+          set -o pipefail
           echo '{ "static": { "source": "dist" } }' > tgcloud.jsonc
-          tgcloud push
+          status=0
+          tgcloud push 2>&1 | tee push.log || status=$?
+          echo "::notice::$(tail -n 8 push.log | sed ':a;N;$!ba;s/\n/%0A/g')"
+          exit $status
         working-directory: tg
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
